@@ -27,7 +27,6 @@ export default function AddToWalletButton({ chainConfig = DEFAULT_CHAIN_CONFIG, 
       setMessage('No compatible wallet found')
       return
     }
-    // 1. Try to switch first
     try {
       await eth.request({
         method: 'wallet_switchEthereumChain',
@@ -37,14 +36,12 @@ export default function AddToWalletButton({ chainConfig = DEFAULT_CHAIN_CONFIG, 
       setMessage(`Switched to ${chainConfig.chainName}`)
       return
     } catch (switchErr) {
-      // If error is 4902, chain not added, so try to add
       if (switchErr?.code === 4902) {
         try {
           await eth.request({
             method: 'wallet_addEthereumChain',
             params: [chainConfig]
           })
-          // After adding, try switching again for best compatibility
           try {
             await eth.request({
               method: 'wallet_switchEthereumChain',
