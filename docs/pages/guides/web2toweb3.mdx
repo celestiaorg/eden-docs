@@ -71,7 +71,7 @@ Smart contracts emit events (logs) during execution. These are stored in the tra
 Execution requires gas, paid in the native token.
 
 - Gas measures computation and storage used by a transaction.
-- Fees follow the EIP-1559 model: a base fee is burned, and a priority fee is paid to the validator.
+- Fees follow the EIP-1559 model: the base fee is redirected to a sink address from height 0 on mainnet and from height 25,000,000 on testnet, and a priority fee is paid to the validator.
 - Applications should estimate gas and set safe fee limits.
 - On this chain, the native token is **TIA**.
 
