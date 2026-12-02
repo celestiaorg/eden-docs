@@ -1,8 +1,6 @@
 #!/bin/sh
-# Fail on any error
 set -e
 
-# Fail when using undeclared variables
 set -u
 
 log() {
@@ -43,7 +41,6 @@ log "INFO" "Using config home directory: ${CONFIG_HOME}"
 if [ ! -f "${CONFIG_HOME}/config/node_key.json" ]; then
 	log "INFO" "Node key not found. Initializing new full node configuration"
 
-	# Build init flags array
 	init_flags="--home=${CONFIG_HOME}"
 
 	INIT_COMMAND="evm init ${init_flags}"
