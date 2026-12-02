@@ -32,5 +32,4 @@ chmod +x entrypoint.fullnode.sh init-1-ev-node.sh init-1-ev-reth-snapshot.sh ini
 
 echo "Done. Next steps:"
 echo "  cd ${DEST_DIR}"
-echo "  \$EDITOR .env   # set DA_ADDRESS to your Celestia light node RPC"
 echo "  docker compose up -d"

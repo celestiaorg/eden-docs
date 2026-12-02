@@ -205,45 +205,7 @@ docker compose logs -f ev-node
 Genesis sync for testnet is a two-phase process due to a Celestia namespace migration that occurred
 at block **2217057**. Phase 1 requires the pre-migration DA namespace values that are not currently
 documented. **Use snapshot restore (Method A) instead.**
-
-If you specifically need to sync testnet from genesis, contact the Eden team for the Phase 1
-namespace values before proceeding.
 :::
-
-The steps below are provided for reference only and require two separate namespace configurations
-to complete.
-
-**Phase 1 — set pre-migration namespaces and sync to block 2217057:**
-
-Open `.env` and set the pre-migration namespace values (contact the Eden team for these values),
-then start the stack and monitor until ev-node reaches block 2217057:
-
-```bash
-docker compose up -d
-docker compose logs -f ev-node
-```
-
-Once block 2217057 is reached, stop all services:
-
-```bash
-docker compose down
-```
-
-**Phase 2 — update namespaces and continue:**
-
-Open `.env` and set the post-migration namespace values:
-
-```bash
-DA_HEADER_NAMESPACE=eden_testnet_header
-DA_DATA_NAMESPACE=eden_testnet_data
-```
-
-Restart and sync to the latest block:
-
-```bash
-docker compose up -d
-docker compose logs -f ev-node
-```
 
 ## Verify the node is running
 
