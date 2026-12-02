@@ -51,7 +51,7 @@ export const COUNTER_ADDRESS = '0x...' as const
 
 ```tsx
 // src/components/Counter.tsx
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useReadContract, useWriteContract, useWaitForTransactionReceipt } from 'wagmi'
 import { counterABI, COUNTER_ADDRESS } from '../abi/Counter'
 
@@ -74,10 +74,9 @@ export function Counter() {
     hash
   })
 
-  // Update UI when transaction succeeds
-  if (isSuccess) {
-    refetch()
-  }
+  useEffect(() => {
+    if (isSuccess) refetch()
+  }, [isSuccess, refetch])
 
   const handleIncrement = () => {
     writeContract.mutate({
@@ -204,47 +203,32 @@ export function Counter() {
 
 ### Integrate Counter into your App
 
-Edit the `src/App.tsx` you built in the [wagmi quickstart](/frontend-libraries/wagmi-quickstart). Do not replace the file. Keep its hooks and its connect, disconnect, and chain switch UI where the comment is. Add the `Counter` import and render `Counter` when the wallet is connected to Eden:
+Edit the `src/App.tsx` you built in the [wagmi quickstart](/frontend-libraries/wagmi-quickstart). Do not replace the file. Keep its hooks and its connect, disconnect, and chain switch UI. Add the `Counter` import:
 
 ```tsx
 // src/App.tsx
-import { useConnection } from 'wagmi'
-import { eden } from './wagmi'
 import { Counter } from './components/Counter'
+```
 
-export default function App() {
-  const { address, chainId } = useConnection()
-  const isOnEden = chainId === eden.id
+Render `Counter` inside the page container, after that UI, when the wallet is connected to Eden:
 
-  return (
+```tsx
+<>
+  {address && isOnEden && <Counter />}
+
+  {address && !isOnEden && (
     <div
       style={{
-        minHeight: '100vh',
-        fontFamily: 'ui-sans-serif, system-ui',
-        background: '#f3f4f6',
-        padding: '2rem',
-        boxSizing: 'border-box'
+        textAlign: 'center',
+        marginTop: '4rem',
+        fontSize: '1.125rem',
+        color: '#6b7280'
       }}
     >
-      {/* Wallet connection UI from the wagmi quickstart */}
-
-      {address && isOnEden && <Counter />}
-
-      {address && !isOnEden && (
-        <div
-          style={{
-            textAlign: 'center',
-            marginTop: '4rem',
-            fontSize: '1.125rem',
-            color: '#6b7280'
-          }}
-        >
-          Please switch to Eden to interact with the contract.
-        </div>
-      )}
+      Please switch to Eden to interact with the contract.
     </div>
-  )
-}
+  )}
+</>
 ```
 
 ### Run your app
