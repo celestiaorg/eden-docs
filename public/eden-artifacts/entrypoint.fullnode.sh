@@ -14,11 +14,9 @@ log() {
 log "INIT" "Starting EVM Fullnode initialization"
 sleep 5
 
-# Function to extract --home value from arguments
 get_home_dir() {
 	home_dir="${HOME}/.evm"
 
-	# Parse arguments to find --home
 	while [ $# -gt 0 ]; do
 		case "$1" in
 		--home)
@@ -38,7 +36,6 @@ get_home_dir() {
 	echo "${home_dir}"
 }
 
-# Get the home directory (either from --home flag or default)
 CONFIG_HOME=$(get_home_dir "$@")
 log "INFO" "Using config home directory: ${CONFIG_HOME}"
 
@@ -55,7 +52,6 @@ else
 	log "INFO" "Node key already exists. Skipping initialization"
 fi
 
-# Importing genesis
 cp -pr /volumes/sequencer_export/genesis.json "${CONFIG_HOME}/config/genesis.json"
 log "SUCCESS" "genesis.json copied to: ${CONFIG_HOME}/config/genesis.json"
 
@@ -109,11 +105,9 @@ else
 	log "INFO" "No genesis hash configuration provided"
 fi
 
-# Build start flags array
 log "INFO" "Building startup configuration flags"
 default_flags=""
 
-# Add required flags if environment variables are set
 if [ -n "${EVM_JWT_SECRET_FILE-}" ]; then
 	default_flags="${default_flags} --evm.jwt-secret-file ${EVM_JWT_SECRET_FILE}"
 	log "DEBUG" "Added JWT secret file flag"
@@ -134,7 +128,6 @@ if [ -n "${EVM_ETH_URL-}" ]; then
 	log "DEBUG" "Added ETH URL flag: ${EVM_ETH_URL}"
 fi
 
-# Conditionally add DA-related flags
 log "INFO" "Configuring Data Availability (DA) settings"
 if [ -n "${DA_ADDRESS-}" ]; then
 	default_flags="${default_flags} --evnode.da.address ${DA_ADDRESS}"
@@ -160,20 +153,17 @@ default_flags="${default_flags} --home=${CONFIG_HOME}"
 
 log "SUCCESS" "Configuration flags prepared successfully"
 
-# If no arguments passed, show help
 if [ $# -eq 0 ]; then
 	log "INFO" "No arguments provided, showing help"
 	exec evm
 fi
 
-# If first argument is "start", apply default flags
 if [ "$1" = "start" ]; then
 	shift
 	log "INIT" "Starting EVM fullnode with command: evm start ${default_flags} $*"
 	log "INFO" "Fullnode is now starting up..."
 	eval "exec evm start ${default_flags} \"\$@\""
 else
-	# For any other command/subcommand, pass through directly
 	log "INFO" "Executing command: evm $*"
 	exec evm "$@"
 fi
