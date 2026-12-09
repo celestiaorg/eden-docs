@@ -6,10 +6,12 @@ name: auto-approve
 # .github/review-policy.md.
 #
 # This workflow never checks out or runs PR code: it reads only the event
-# payload and the GitHub API. pull_request_target always runs the default
-# branch's copy of this file, whatever the PR's base, so stacked PRs are
-# covered and the auto-approve environment (deployment branch: main only)
-# holds the App credentials.
+# payload and the GitHub API. It approves only when every other check on the
+# head is completed and successful (skipped and neutral count) and Devin has
+# no unresolved review thread; otherwise it skips that PR and the cron retries.
+# pull_request runs this file from the PR, so a fork does not receive the
+# auto-approve environment secret. The cron on main still sweeps. The
+# auto-approve environment holds the App credentials.
 on:
   pull_request:
     types: [opened, reopened, synchronize, edited, ready_for_review, converted_to_draft]
@@ -17,7 +19,9 @@ on:
     - cron: '*/30 * * * *'
   workflow_dispatch:
 
-permissions: {}
+permissions:
+  checks: read
+  pull-requests: read
 
 concurrency:
   group: auto-approve-${{ github.event.pull_request.number || 'sweep' }}
@@ -40,6 +44,7 @@ jobs:
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
           APP_LOGIN: ${{ steps.app-token.outputs.app-slug }}[bot]
+          READ_TOKEN: ${{ github.token }}
         with:
           github-token: ${{ steps.app-token.outputs.token }}
           script: |
@@ -67,6 +72,41 @@ jobs:
               owner, repo, pull_number: pr.number, review_id: id,
               message: 'No longer a ready [low]/[medium] PR from a trusted author or Dependabot; a human approval is required.',
             });
+            // GraphQL author.login for this bot has no [bot] suffix. REST's login does.
+            const devin = (login) => login === 'devin-ai-integration';
+            const reads = getOctokit(process.env.READ_TOKEN);
+            async function checksGreen(sha) {
+              const runs = await reads.paginate(reads.rest.checks.listForRef, {
+                owner, repo, ref: sha, per_page: 100, filter: 'latest',
+              });
+              // This job's own check is named auto-approve and is still running here.
+              const others = runs.filter((r) => !(r.name === 'auto-approve' && r.app?.slug === 'github-actions'));
+              // No other check yet is not a green head; the cron retries.
+              return others.length > 0 && others.every((r) =>
+                r.status === 'completed' && ['success', 'skipped', 'neutral'].includes(r.conclusion));
+            }
+            async function devinClear(number) {
+              let cursor = null;
+              for (;;) {
+                const data = await reads.graphql(
+                  `query($owner: String!, $repo: String!, $number: Int!, $cursor: String) {
+                    repository(owner: $owner, name: $repo) {
+                      pullRequest(number: $number) {
+                        reviewThreads(first: 100, after: $cursor) {
+                          pageInfo { hasNextPage endCursor }
+                          nodes { isResolved comments(first: 1) { nodes { author { login } } } }
+                        }
+                      }
+                    }
+                  }`,
+                  { owner, repo, number, cursor },
+                );
+                const threads = data.repository.pullRequest.reviewThreads;
+                if (threads.nodes.some((t) => !t.isResolved && devin(t.comments.nodes[0]?.author?.login))) return false;
+                if (!threads.pageInfo.hasNextPage) return true;
+                cursor = threads.pageInfo.endCursor;
+              }
+            }
 
             // A PR event checks that PR; schedule and workflow_dispatch sweep every open PR.
             const numbers = context.payload.pull_request
@@ -87,6 +127,10 @@ jobs:
                 const mine = reviews.filter((r) => r.user?.login === process.env.APP_LOGIN && r.state === 'APPROVED');
                 core.info(`#${n} "${pr.title}": qualifies=${ok}, app approvals=${mine.length}`);
                 if (ok && mine.length === 0) {
+                  const green = await checksGreen(pr.head.sha);
+                  const clear = await devinClear(n);
+                  core.info(`#${n} checks=${green}, devinClear=${clear}`);
+                  if (!green || !clear) continue;
                   const { data: review } = await github.rest.pulls.createReview({
                     owner, repo, pull_number: n, commit_id: pr.head.sha, event: 'APPROVE',
                     body: 'Auto-approved: [low]/[medium] PR from a trusted author or Dependabot (.github/review-policy.md).',
