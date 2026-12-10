@@ -65,6 +65,13 @@ bun run links
 4. Review the diff for accidental generated files, formatting churn, and unrelated edits.
 5. Run the relevant checks and report any check you could not run.
 
+## Pull request titles
+
+- Put a risk tag in every pull request title, right after the conventional-commit type: `fix: [low] correct a broken link`, `docs: [medium] update the testnet steps`, `feat: [high] add a new guide`.
+- Use `[low]` for typo, link, and wording fixes; `[medium]` for content or command changes; `[high]` for anything risky, large, or behavior-changing in CI, deployment, or config.
+- The auto-approve workflow only approves ready `[low]` and `[medium]` PRs. `[high]` PRs and titles without a tag wait for a human approval. See `.github/review-policy.md`.
+- When unsure, use `[high]`.
+
 ## Agent instruction layout
 
 - Keep all repository-wide agent instructions in this file.
