@@ -66,8 +66,10 @@ jobs:
                 owner, repo, ref: sha, per_page: 100, filter: 'latest',
               });
               const others = runs.filter((r) => !(r.name === 'auto-approve' && r.app?.slug === 'github-actions'));
-              return others.length > 0 && others.every((r) =>
-                r.status === 'completed' && ['success', 'skipped', 'neutral'].includes(r.conclusion));
+              const completed = others.filter((r) => r.status === 'completed');
+              if (completed.some((r) => !['success', 'skipped', 'neutral'].includes(r.conclusion))) return false;
+              if (others.length === 0 || completed.length < others.length) return undefined;
+              return true;
             }
             const open = await github.paginate(github.rest.pulls.list, { owner, repo, state: 'open', per_page: 100 });
 
@@ -91,7 +93,7 @@ jobs:
                   });
                   const current = await get(n);
                   if (!tierOK(current) || current.head.sha !== pr.head.sha) await dismiss(pr, review.id);
-                } else if (!ok) {
+                } else if (ok === false) {
                   for (const r of mine) await dismiss(pr, r.id);
                 }
               } catch (e) {

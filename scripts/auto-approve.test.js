@@ -30,7 +30,7 @@ test('reconciles new and existing approvals against checks and author eligibilit
   }
   const writes = []
   let reviews = []
-  let conclusion = 'success'
+  let runs = []
   const pulls = {
     list: () => [pull],
     get: () => ({ data: pull }),
@@ -51,7 +51,7 @@ test('reconciles new and existing approvals against checks and author eligibilit
   }
   const reads = {
     paginate,
-    rest: { checks: { listForRef: () => [{ status: 'completed', conclusion }] } }
+    rest: { checks: { listForRef: () => runs } }
   }
   const run = () =>
     sweep(
@@ -67,15 +67,27 @@ test('reconciles new and existing approvals against checks and author eligibilit
       { repo: {} },
       { env: { APP_LOGIN: 'app[bot]' } }
     )
+  const pending = { status: 'in_progress', conclusion: null }
+  const green = { status: 'completed', conclusion: 'success' }
+  await run()
+  runs = [green, pending]
+  await run()
+  expect(writes).toEqual([])
+  runs = [green]
   await run()
   reviews = [
     { id: 1, user: { login: 'app[bot]' }, state: 'APPROVED' },
     { id: 2, user: { login: 'human' }, state: 'APPROVED' }
   ]
   await run()
-  conclusion = 'failure'
+  runs = []
   await run()
-  conclusion = 'success'
+  runs = [green, pending]
+  await run()
+  expect(writes).toEqual(['approve'])
+  runs = [pending, { status: 'completed', conclusion: 'failure' }]
+  await run()
+  runs = [pending]
   pull.user = { type: 'Bot', login: 'dependabot[bot]' }
   await run()
   expect(writes).toEqual(['approve', 1, 1])

@@ -28,8 +28,8 @@ Reviewers confirm the chosen tag.
 ## How it is enforced
 
 Branch protection on `main` requires an approving review, code-owner review
-for owned files, resolved review conversations, and passing `lint`, `deploy`,
-and `linkChecker` checks. Unresolved threads from Devin or any other reviewer
+for owned files, resolved review conversations, and passing `lint` and `deploy` checks.
+The App also checks `linkChecker` before granting its approval. Unresolved threads from Devin or any other reviewer
 block merging into `main`. Dependabot PRs run the Pages build and artifact
 verification and skip the preview deployment because they lack deploy secrets.
 
@@ -40,8 +40,9 @@ Maintainers can also dispatch the workflow manually from `main`.
 
 The App approves a ready `[low]` or `[medium]` PR from a trusted author when
 its head has at least one other check run and every other latest run has
-finished with success, skipped, or neutral. Each sweep also dismisses App
-approvals that no longer qualify. A change to the title, draft status, author
+finished with success, skipped, or neutral. Pending or missing check results
+preserve an existing App approval. A completed failure or loss of eligibility
+causes the sweep to dismiss it. A change to the title, draft status, author
 permissions, or checks can leave an earlier approval in place until a sweep
 runs. Branch protection enforces required checks and conversations at merge time.
 
@@ -64,7 +65,8 @@ celestia-node and celestia-app PRs.
    approval, then retitle it to `[high]`, dispatch the sweep from `main`, and verify
    that the App dismisses its approval.
 4. In branch protection for `main`, set required approvals to 1 and enable "Require review
-   from Code Owners". Keep "Dismiss stale pull request approvals when new
+   from Code Owners". Require the GitHub Actions `lint` and `deploy` checks and
+   enable "Require conversation resolution before merging". Keep "Dismiss stale pull request approvals when new
    commits are pushed" and "Require approval of the most recent reviewable
    push" disabled.
 5. Keep "Allow GitHub Actions to create and approve pull requests" disabled.
