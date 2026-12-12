@@ -24,7 +24,7 @@ services:
     volumes:
       - ev-reth-data:/root/reth
       - ./init-1-ev-reth-snapshot.sh:/init-1-ev-reth-snapshot.sh
-    entrypoint: [/bin/sh, /init-1-ev-reth-snapshot.sh]
+    entrypoint: [/bin/bash, /init-1-ev-reth-snapshot.sh]
     restart: "no"
     depends_on:
       init-1-ev-node:
