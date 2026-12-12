@@ -27,30 +27,20 @@ Reviewers confirm the chosen tag.
 
 ## How it is enforced
 
-The `main` ruleset requires one approving review and code-owner review. GitHub
-itself then guarantees the rest: the author cannot approve their own PR, drafts
-cannot merge, a change request from a reviewer with write access blocks the
-merge, and approvals survive pushes because stale approvals are not dismissed.
+Branch protection on `main` requires one approving review. Every 30 minutes,
+the workflow on `main` checks all open PRs, including forks and stacked PRs.
+A maintainer can also run the sweep manually from `main`.
 
-`auto-approve.yml` approves as a GitHub App when a PR is not a draft, its title
-tag is `[low]` or `[medium]`, and its author is trusted. When a PR
-stops qualifying (retitled to `[high]`, converted to a draft, or its author
-loses write access), the workflow dismisses the App's approval. `[high]` PRs
-are never auto-approved, so they always wait for a human.
+The App approves a ready `[low]` or `[medium]` PR from a trusted author when
+the head commit has at least one other check run and every other check run
+has finished with success, skipped, or neutral. Any unresolved review thread
+started by Devin also blocks auto-approval. Each sweep applies the same
+criteria to existing App approvals and dismisses those that no longer qualify.
+Between sweeps, a PR can retain its approval after its checks or threads change.
 
-The workflow runs on `pull_request_target`, which always uses the default
-branch's copy of the workflow, so it covers stacked PRs whatever their base. A
-30-minute sweep and `workflow_dispatch` reconcile missed events and permission
-changes. It never checks out or runs PR code; it reads only the event payload
-and the GitHub API.
-
-`CODEOWNERS` assigns `@jcstein` to this policy, `auto-approve.yml`,
-`CODEOWNERS` itself, and the agent instruction files (`AGENTS.md`, `CLAUDE.md`,
-and `public/AGENTS.md`). Because the author picks the tier, code-owner review
-ensures a `[low]` PR cannot change this policy or agent behavior without
-@jcstein's approval; the App's approval never satisfies code-owner review.
-Other files under `.github/`, including CI workflows, have no code owner, so
-the App's approval covers them like any other change.
+`CODEOWNERS` assigns reviewers for the policy, workflow, and agent instructions.
+Enforcing their approval requires enabling “Require review from Code Owners”
+in branch protection.
 
 ## Administrator setup
 
@@ -75,6 +65,3 @@ celestia-node and celestia-app PRs.
    push" disabled.
 5. Keep "Allow GitHub Actions to create and approve pull requests" disabled.
    The App, not `GITHUB_TOKEN`, supplies approvals.
-
-The workflow evaluates PRs whatever their base, so a trusted author's `[low]`
-or `[medium]` PR is approved whatever branch it targets.
