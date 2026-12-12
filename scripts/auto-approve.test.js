@@ -16,22 +16,21 @@ const sweep = new AsyncFunction(
 )
 
 test('only sweeps from main can use the approval environment', () => {
-  expect(Object.keys(workflow.on).sort()).toEqual(['schedule', 'workflow_dispatch'])
+  expect(Object.keys(workflow.on).sort()).toEqual(['schedule', 'workflow_dispatch', 'workflow_run'])
   expect(job.if).toBe("github.ref == 'refs/heads/main'")
 })
 
-test('reconciles new and existing approvals against checks and Devin threads', async () => {
+test('reconciles new and existing approvals against checks and author eligibility', async () => {
   const pull = {
     number: 1,
     state: 'open',
     head: { sha: 'abc' },
     title: 'fix: [low] typo',
-    user: { type: 'Bot', login: 'dependabot[bot]' }
+    user: { type: 'User', login: 'maintainer' }
   }
   const writes = []
   let reviews = []
   let conclusion = 'success'
-  let threads = []
   const pulls = {
     list: () => [pull],
     get: () => ({ data: pull }),
@@ -43,13 +42,16 @@ test('reconciles new and existing approvals against checks and Devin threads', a
     dismissReview: ({ review_id }) => writes.push(review_id)
   }
   const paginate = method => method()
-  const github = { rest: { pulls }, paginate }
+  const github = {
+    rest: {
+      pulls,
+      repos: { getCollaboratorPermissionLevel: () => ({ data: { permission: 'write' } }) }
+    },
+    paginate
+  }
   const reads = {
     paginate,
-    rest: { checks: { listForRef: () => [{ status: 'completed', conclusion }] } },
-    graphql: () => ({
-      repository: { pullRequest: { reviewThreads: { nodes: threads, pageInfo: {} } } }
-    })
+    rest: { checks: { listForRef: () => [{ status: 'completed', conclusion }] } }
   }
   const run = () =>
     sweep(
@@ -74,9 +76,7 @@ test('reconciles new and existing approvals against checks and Devin threads', a
   conclusion = 'failure'
   await run()
   conclusion = 'success'
-  threads = [
-    { isResolved: false, comments: { nodes: [{ author: { login: 'devin-ai-integration' } }] } }
-  ]
+  pull.user = { type: 'Bot', login: 'dependabot[bot]' }
   await run()
   expect(writes).toEqual(['approve', 1, 1])
 })
