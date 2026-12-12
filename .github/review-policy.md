@@ -16,8 +16,8 @@ Approvals are not bound to a commit: they persist across later pushes.
 | Medium    | 0 for a trusted author; otherwise 1 |
 | High      | 1                                   |
 
-A trusted author is a human with write, maintain, or admin permission, or
-Dependabot. Other bot-authored PRs (including coding agents) and PRs from
+A trusted author is a human with write, maintain, or admin permission.
+Bot-authored PRs (including coding agents) and PRs from
 people without write permission always need one human approval. The maintainer
 who prompted an agent may give it.
 
@@ -27,30 +27,24 @@ Reviewers confirm the chosen tag.
 
 ## How it is enforced
 
-The `main` ruleset requires one approving review and code-owner review. GitHub
-itself then guarantees the rest: the author cannot approve their own PR, drafts
-cannot merge, a change request from a reviewer with write access blocks the
-merge, and approvals survive pushes because stale approvals are not dismissed.
+Branch protection on `main` requires an approving review, code-owner review
+for owned files, resolved review conversations, and passing `lint` and `deploy` checks.
+The App also checks `linkChecker` before granting its approval. Unresolved threads from Devin or any other reviewer
+block merging into `main`. Dependabot PRs run the Pages build and artifact
+verification and skip the preview deployment because they lack deploy secrets.
 
-`auto-approve.yml` approves as a GitHub App when a PR is not a draft, its title
-tag is `[low]` or `[medium]`, and its author is trusted. When a PR
-stops qualifying (retitled to `[high]`, converted to a draft, or its author
-loses write access), the workflow dismisses the App's approval. `[high]` PRs
-are never auto-approved, so they always wait for a human.
+The approval workflow runs from `main` after any of the three CI workflows
+finishes. It checks all open PRs, including forks and stacked PRs. A fallback
+sweep is scheduled twice an hour, but GitHub can delay scheduled runs by hours.
+Maintainers can also dispatch the workflow manually from `main`.
 
-The workflow runs on `pull_request_target`, which always uses the default
-branch's copy of the workflow, so it covers stacked PRs whatever their base. A
-30-minute sweep and `workflow_dispatch` reconcile missed events and permission
-changes. It never checks out or runs PR code; it reads only the event payload
-and the GitHub API.
-
-`CODEOWNERS` assigns `@jcstein` to this policy, `auto-approve.yml`,
-`CODEOWNERS` itself, and the agent instruction files (`AGENTS.md`, `CLAUDE.md`,
-and `public/AGENTS.md`). Because the author picks the tier, code-owner review
-ensures a `[low]` PR cannot change this policy or agent behavior without
-@jcstein's approval; the App's approval never satisfies code-owner review.
-Other files under `.github/`, including CI workflows, have no code owner, so
-the App's approval covers them like any other change.
+The App approves a ready `[low]` or `[medium]` PR from a trusted author when
+its head has at least one other check run and every other latest run has
+finished with success, skipped, or neutral. Pending or missing check results
+preserve an existing App approval. A completed failure or loss of eligibility
+causes the sweep to dismiss it. A change to the title, draft status, author
+permissions, or checks can leave an earlier approval in place until a sweep
+runs. Branch protection enforces required checks and conversations at merge time.
 
 ## Administrator setup
 
@@ -61,20 +55,19 @@ celestia-node and celestia-app PRs.
    **Pull requests: write** and **Contents: write** repository permissions
    (metadata read is implicit). GitHub counts an App's approval only when the
    App has write access to the repository; with Pull requests alone its
-   approvals exist but do not satisfy the ruleset. The workflow still mints a
+   approvals exist but do not satisfy branch protection. The workflow still mints a
    token limited to pull requests.
 2. Create an `auto-approve` environment whose deployment branches are limited
    to `main`. Store the App's client ID as the `AUTO_APPROVE_CLIENT_ID`
    variable and its private key as the `AUTO_APPROVE_PRIVATE_KEY` secret in
    that environment, not at repository level.
 3. Confirm on a test PR that the App's approval counts toward the required
-   approval, and that retitling to `[high]` dismisses it.
-4. In the `main` ruleset, set required approvals to 1 and enable "Require review
-   from Code Owners". Keep "Dismiss stale pull request approvals when new
+   approval, then retitle it to `[high]`, dispatch the sweep from `main`, and verify
+   that the App dismisses its approval.
+4. In branch protection for `main`, set required approvals to 1 and enable "Require review
+   from Code Owners". Require the GitHub Actions `lint` and `deploy` checks and
+   enable "Require conversation resolution before merging". Keep "Dismiss stale pull request approvals when new
    commits are pushed" and "Require approval of the most recent reviewable
    push" disabled.
 5. Keep "Allow GitHub Actions to create and approve pull requests" disabled.
    The App, not `GITHUB_TOKEN`, supplies approvals.
-
-The workflow evaluates PRs whatever their base, so a trusted author's `[low]`
-or `[medium]` PR is approved whatever branch it targets.
