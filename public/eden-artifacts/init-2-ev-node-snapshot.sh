@@ -1,11 +1,8 @@
 #!/bin/bash
-# Fail on any error
 set -e
 
-# Fail on any error in a pipeline
 set -o pipefail
 
-# Fail when using undeclared variables
 set -u
 
 log() {
@@ -58,7 +55,6 @@ if [[ ! -f ${EV_NODE_DATA_PATH}/_created_by_init_script ]]; then
 	*) decompress="lz4 -dc" strip=1 ;;
 	esac
 
-	# Download snapshot using curl
 	log "DOWNLOAD" "Downloading snapshot from: ${BASE_URL}/${snapshot_name}"
 	log "INFO" "This may take several minutes depending on your connection speed..."
 
