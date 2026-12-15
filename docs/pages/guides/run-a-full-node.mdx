@@ -241,15 +241,19 @@ Prometheus metrics are available at:
 
 ## Chain information
 
-| Parameter       | Mainnet          | Testnet        |
-| --------------- | ---------------- | -------------- |
-| Chain ID        | `714`            | `3735928814`   |
-| Chain name      | `eden-mainnet`   | `edennet-2`    |
-| DA layer        | Celestia mainnet | Celestia Mocha |
-| DA start height | `9409947`        | `7970386`      |
+| Parameter       | Mainnet          | Testnet                    |
+| --------------- | ---------------- | -------------------------- |
+| Chain ID        | `714`            | `3735928814`               |
+| Chain name      | `eden-mainnet`   | `edennet-2`                |
+| DA layer        | Celestia mainnet | Celestia Mocha (`mocha-5`) |
+| DA start height | `9409947`        | `7970386` (`mocha-4`)      |
 
 The DA start height is the Celestia block from which Eden begins reading blobs. It is a fixed chain
 parameter set at genesis and does not change.
+
+Eden testnet started on Celestia `mocha-4` and now posts to `mocha-5`. The testnet DA start height
+refers to `mocha-4`, whose history is not available on `mocha-5`, so restore testnet nodes from a
+snapshot (Method A).
 
 ## Network peers
 
