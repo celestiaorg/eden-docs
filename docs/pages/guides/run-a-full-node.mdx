@@ -65,10 +65,10 @@ init-2-ev-node-snapshot.sh
 The `.env` file ships with defaults for its network, including a `DA_ADDRESS` pointing at a public
 community Celestia RPC endpoint so the stack runs out of the box:
 
-| Network | Default `DA_ADDRESS`                                         |
-| ------- | ------------------------------------------------------------ |
-| Mainnet | `http://celestia-mainnet-da-full-storage.itrocket.net:26658` |
-| Testnet | `http://celestia-testnet-consensus.itrocket.net:26658`       |
+| Network | Default `DA_ADDRESS`                                   |
+| ------- | ------------------------------------------------------ |
+| Mainnet | `https://celestia-mainnet-da.itrocket.net`             |
+| Testnet | `http://celestia-testnet-consensus.itrocket.net:26658` |
 
 These are free, third-party community endpoints with no uptime guarantee — fine for trying Eden
 out, but for a production node you should run your own Celestia node instead. The easiest way is a
@@ -241,15 +241,19 @@ Prometheus metrics are available at:
 
 ## Chain information
 
-| Parameter       | Mainnet          | Testnet        |
-| --------------- | ---------------- | -------------- |
-| Chain ID        | `714`            | `3735928814`   |
-| Chain name      | `eden-mainnet`   | `edennet-2`    |
-| DA layer        | Celestia mainnet | Celestia Mocha |
-| DA start height | `9409947`        | `7970386`      |
+| Parameter       | Mainnet          | Testnet                    |
+| --------------- | ---------------- | -------------------------- |
+| Chain ID        | `714`            | `3735928814`               |
+| Chain name      | `eden-mainnet`   | `edennet-2`                |
+| DA layer        | Celestia mainnet | Celestia Mocha (`mocha-5`) |
+| DA start height | `9409947`        | `7970386` (`mocha-4`)      |
 
 The DA start height is the Celestia block from which Eden begins reading blobs. It is a fixed chain
 parameter set at genesis and does not change.
+
+Eden testnet started on Celestia `mocha-4` and now posts to `mocha-5`. The testnet DA start height
+refers to `mocha-4`, whose history is not available on `mocha-5`, so restore testnet nodes from a
+snapshot (Method A).
 
 ## Network peers
 

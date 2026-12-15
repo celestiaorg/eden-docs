@@ -31,7 +31,7 @@ services:
         condition: service_completed_successfully
 
   init-1-ev-node:
-    image: &image ghcr.io/evstack/ev-node-evm:v1.3.0
+    image: &image ghcr.io/evstack/ev-node-evm:v1.5.0
     env_file: .env
     volumes:
       - ev-node-data:/root/.evm
@@ -52,7 +52,7 @@ services:
         condition: service_completed_successfully
 
   ev-reth:
-    image: ghcr.io/evstack/ev-reth:v0.7.0
+    image: ghcr.io/evstack/ev-reth:v0.8.0
     depends_on:
       jwt-init:
         condition: service_completed_successfully
