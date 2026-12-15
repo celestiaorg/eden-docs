@@ -20,34 +20,42 @@ The public RPC confirmed chain ID `0x2ca` (`714`) and latest-block gas limit `0x
 
 ## RPCs
 
-| Endpoint                       | Type          | Provider                         |
-| ------------------------------ | ------------- | -------------------------------- |
-| `https://rpc.eden.gateway.fm/` | HTTP RPC      | [Gateway.fm](https://gateway.fm) |
-| `wss://rpc.eden.gateway.fm/ws` | WebSocket RPC | [Gateway.fm](https://gateway.fm) |
+| Endpoint                       | Type                                               | Provider                         | `eth_getProof`                       |
+| ------------------------------ | -------------------------------------------------- | -------------------------------- | ------------------------------------ |
+| `https://rpc.eden.gateway.fm/` | RPC: [ev-reth](https://github.com/evstack/ev-reth) | [Gateway.fm](https://gateway.fm) | `latest` and the last 864,000 blocks |
+| `wss://rpc.eden.gateway.fm/ws` | WS: [ev-reth](https://github.com/evstack/ev-reth)  | [Gateway.fm](https://gateway.fm) | `latest` and the last 864,000 blocks |
+| `https://rpc.eden.zone`        | RPC: [ev-reth](https://github.com/evstack/ev-reth) | Celestia Labs                    | `latest` and the last 864,000 blocks |
+| `wss://ws.eden.zone`           | WS: [ev-reth](https://github.com/evstack/ev-reth)  | Celestia Labs                    | `latest` and the last 864,000 blocks |
 
 Gateway.fm public RPCs have a rate limit of 30 requests per second per IP address. Higher limits
 are available through [admin.gateway.fm](https://admin.gateway.fm).
 
 ### Account and storage proofs
 
-Gateway.fm's HTTP and WebSocket endpoints support `eth_getProof` for account and storage
-proofs at `latest` and within the last **864,000 blocks** (about 24 hours).
+All listed HTTP and WebSocket endpoints support `eth_getProof` for account and storage proofs at
+`latest` and within the last **864,000 blocks** (about 24 hours).
 
 Support was verified on September 29, 2026. Gateway.fm confirmed the 864,000-block window.
+Celestia Labs endpoint support was verified on December 15, 2026.
 
 ### Historical data and archival access
 
-The public RPC endpoints are provisioned as non-archival nodes. Historical state queries
-(`eth_getBalance`, `eth_call`, `eth_getStorageAt`, and `trace_*` at past blocks) may work today,
-but full history is not guaranteed and may be pruned in the future.
+The Celestia Labs endpoints (`https://rpc.eden.zone` and `wss://ws.eden.zone`) are archive nodes:
+historical state queries such as `eth_getBalance`, `eth_call`, and `eth_getStorageAt` at past
+blocks work back to genesis, verified on December 15, 2026.
 
-- `eth_getProof` is limited to the most recent 864,000 blocks.
-- `debug_*` methods are not exposed.
+Gateway.fm's endpoints are provisioned as non-archival nodes. Historical state queries may work
+today, but full history is not guaranteed and may be pruned in the future. Gateway.fm does not
+expose `debug_*` methods.
 
-If your app or indexer needs guaranteed access to historical data, or needs to backfill,
-[run your own full node](/guides/run-a-full-node) or use an
-[indexer](/tooling/indexers/overview). The public endpoint's rate limit makes it unsuitable for
-backfills.
+`eth_getProof` is limited to the most recent 864,000 blocks on every endpoint.
+
+For backfills or history at scale, [run your own full node](/guides/run-a-full-node) or use an
+[indexer](/tooling/indexers/overview).
+
+## Network status
+
+- [https://status.celestia.dev/status/eden-mainnet](https://status.celestia.dev/status/eden-mainnet)
 
 ## Celestia namespaces
 
