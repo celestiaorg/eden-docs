@@ -51,3 +51,5 @@ bundled into the Pages deployment as `_worker.js`.
 for this public documentation service. Add them only if actual protected
 resources, issuers, or registration flows exist; missing scanner checks are not
 grounds to invent those services.
+
+<!-- Temporary approval policy test. -->
